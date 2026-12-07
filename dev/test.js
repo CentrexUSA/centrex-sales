@@ -28,7 +28,8 @@ test('schema: column letters and A1 ranges', () => {
   assert.equal(S.colLetter(0), 'A');
   assert.equal(S.colLetter(22), 'W');
   assert.equal(S.colLetter(26), 'AA');
-  assert.equal(S.lastCol('projects'), 'X');
+  assert.equal(S.lastCol('projects'), 'Y');
+  assert.equal(S.colOf('projects', 'awardDate'), 'Y');
   assert.equal(S.colOf('projects', 'bondRequired'), 'X');
   assert.equal(S.lastCol('contacts'), 'K');
   assert.equal(S.lastCol('activity'), 'H');
@@ -398,7 +399,7 @@ test('sheets store: ID assignment skips a row that changed before the write', as
   const fetch = async (url, init) => {
     // After the first full read, someone fills the scan row's ID by hand.
     const res = await realFetch(url, init);
-    if (first && url.includes('/values/Projects!A2%3AX')) { first = false; fake.tabs.Projects[3][22] = 'L-0050'; }
+    if (first && url.includes('/values/Projects!A2%3AY')) { first = false; fake.tabs.Projects[3][22] = 'L-0050'; }
     return res;
   };
   const client = G.createGoogleClient({ credentials: TEST_CREDS, sheetId: SHEET_ID, fetch });
@@ -468,8 +469,9 @@ test('sheets store: appendLead encodes text and dates and uses the next ID', asy
   assert.equal(lead.id, 'L-0009'); // L-0008 was assigned to the scan row first
   const app = fake.writes[fake.writes.length - 1];
   const row = app.values[0];
-  assert.equal(row.length, 24);
+  assert.equal(row.length, 25);
   assert.equal(row[23], '');
+  assert.equal(row[24], '');
   assert.equal(row[2], "'+1 Tower");
   assert.equal(row[1], "'New");
   assert.equal(row[7], "'1200");
@@ -850,7 +852,7 @@ test('api: GET /api/leads visibility per role', async () => {
   assert.deepEqual(o.json.people, [{ name: 'Olivia Park', role: 'Outside' }]);
   assertNoSecrets(o, USERS.outside.email);
   assert.ok(!o.text.includes('Lakeview'));
-  for (const l of o.json.leads) assert.equal(Object.keys(l).length, 24);
+  for (const l of o.json.leads) assert.equal(Object.keys(l).length, 25);
 });
 
 test('api: GET /api/lead visibility, 404 for hidden, missing and malformed IDs', async () => {
@@ -987,6 +989,18 @@ test('api: PATCH /api/lead for Manager and value validation', async () => {
   assert.equal(bySales.status, 200, bySales.text);
   assert.equal(bySales.json.lead.bondRequired, 'No');
   assert.equal((await call('PATCH', '/api/lead?id=L-0003', { cookie: sessions.outside, body: { bondRequired: 'Yes' } })).status, 400);
+
+  const award = await patch('L-0007', { awardDate: '2027-01-15' });
+  assert.equal(award.status, 200, award.text);
+  assert.equal(award.json.lead.awardDate, '2027-01-15');
+  assert.equal(mockData().activity.at(-1).note, 'Changed award date to 2027-01-15');
+  assert.equal((await patch('L-0007', { awardDate: '' })).json.lead.awardDate, '');
+  assert.equal((await patch('L-0007', { awardDate: 'next month' })).status, 400);
+  assert.equal((await patch('L-0007', { awardDate: '=TODAY()' })).status, 400);
+  const awardBySales = await call('PATCH', '/api/lead?id=L-0001', { cookie: sessions.sales, body: { awardDate: '2027-02-01' } });
+  assert.equal(awardBySales.status, 200, awardBySales.text);
+  assert.equal(awardBySales.json.lead.awardDate, '2027-02-01');
+  assert.equal((await call('PATCH', '/api/lead?id=L-0003', { cookie: sessions.outside, body: { awardDate: '2027-02-01' } })).status, 400);
 
   const invalid = [
     { nextOwner: 'Pat Former' }, { nextOwner: 'Someone Else' }, { status: 'Bogus' }, { status: '' },
