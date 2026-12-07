@@ -1,7 +1,7 @@
 // Pipeline: every visible lead, searchable and filterable. Table on desktop, cards on phones.
-import { h, replace, uid, norm, parseISO, daysFrom, isISODate } from '../dom.js';
-import { state, loadLeads, statuses, isManager, isOutside, canAddLead, isUnassigned, ownerLabel } from '../state.js';
-import { leadCard, statusChip, fitChip, bondChip, dueLine, loadingView, errorView, emptyState, pageHeader, linkButton, button, select } from '../ui.js';
+import { h, replace, uid, norm, parseISO, daysFrom, isISODate, fmtDate } from '../dom.js';
+import { state, today, loadLeads, statuses, isManager, isOutside, canAddLead, isUnassigned, ownerLabel } from '../state.js';
+import { leadCard, statusChip, fitChip, dueLine, loadingView, errorView, emptyState, pageHeader, linkButton, button, select } from '../ui.js';
 import { openLogDialog } from '../logform.js';
 
 const FILTER_KEY = 'cx-pipeline-filters';
@@ -43,6 +43,8 @@ export function sortLeads(list, key, dir) {
     if (key === 'status') { const i = statuses().indexOf(String(l.status || '').trim()); return i < 0 ? null : i; }
     if (key === 'fit') return String(l.fit || '').trim() || null;
     if (key === 'owner') return norm(l.nextOwner) || null;
+    if (key === 'award') { const p = parseISO(l.awardDate); return p ? p.day : null; }
+    if (key === 'bond') return norm(l.bondRequired) || null;
     return norm(l.project) || null;
   };
   return list.slice().sort((a, b) => {
@@ -182,20 +184,21 @@ function table(list, f, onSort, onChange) {
     h('table', { class: 'lead-table' },
       h('caption', { class: 'sr-only' }, 'Leads. Column headers sort the table.'),
       h('thead', null, h('tr', null,
-        th('Project', 'project'), th('Status', 'status'), th('Fit', 'fit'), th('Next step'), th('Date', 'date'), th('Owner of next step', 'owner'), th('Where'), h('th', { scope: 'col' }, h('span', { class: 'sr-only' }, 'Actions')))),
+        th('Project', 'project'), th('Status', 'status'), th('Fit', 'fit'), th('Next step'), th('Date', 'date'), th('Owner of next step', 'owner'), th('Bond', 'bond'), th('Award date', 'award'), h('th', { scope: 'col' }, h('span', { class: 'sr-only' }, 'Actions')))),
       h('tbody', null, list.map((l) => {
         const where = [l.location, l.state].filter((x) => String(x || '').trim()).join(', ');
+        const sub = [l.owner, where].filter((x) => String(x || '').trim()).join(' · ');
         return h('tr', null,
           h('td', { class: 'col-project' },
             h('a', { href: `#/lead/${encodeURIComponent(l.id || '')}` }, String(l.project || '(No project name)')),
-            l.owner ? h('div', { class: 'sub' }, String(l.owner)) : null,
-            bondChip(l.bondRequired)),
+            sub ? h('div', { class: 'sub' }, sub) : null),
           h('td', null, statusChip(l.status)),
           h('td', null, fitChip(l.fit) || h('span', { class: 'muted' }, '–')),
           h('td', { class: 'col-next' }, String(l.nextStep || '').trim() ? String(l.nextStep) : h('span', { class: 'muted' }, 'None')),
           h('td', { class: 'col-date' }, dueLine(l.nextDate, { emptyText: 'None' })),
           h('td', null, isUnassigned(l) ? h('span', { class: 'muted' }, ownerLabel(l)) : ownerLabel(l)),
-          h('td', null, where),
+          h('td', { class: 'col-bond' }, bondCell(l.bondRequired)),
+          h('td', { class: 'col-award' }, awardCell(l.awardDate)),
           h('td', { class: 'col-act' }, h('button', {
             type: 'button',
             class: 'btn btn-small btn-secondary',
@@ -203,6 +206,18 @@ function table(list, f, onSort, onChange) {
             on: { click: () => openLogDialog(l, onChange) },
           }, 'Log')));
       }))));
+}
+
+function bondCell(value) {
+  const v = String(value || '').trim();
+  if (!v) return h('span', { class: 'muted', title: 'Bond requirement not checked yet' }, '–');
+  return v.toLowerCase() === 'yes' ? h('span', { class: 'chip chip-bond', title: 'This job requires a surety bond' }, 'Yes') : v;
+}
+
+function awardCell(value) {
+  const v = String(value || '').trim();
+  if (!v) return h('span', { class: 'muted' }, '–');
+  return isISODate(v) ? fmtDate(v, today()) : v;
 }
 
 function cards(list, onChange) {

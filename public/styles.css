@@ -178,6 +178,9 @@ body:not(.signed-in) .main { padding-bottom: 32px; }
 .st-won::before { border-radius: 2px; }
 .chip-fit { background: var(--surface); border-style: dashed; }
 .chip-bond { background: #fbf1df; border-color: #e7cf9f; color: #6a4500; }
+.card-award { margin: 0; font-size: 0.9rem; }
+
+.lead-table .col-bond { white-space: nowrap; }
 .chip-none { border-style: dotted; color: var(--muted); background: transparent; font-weight: 500; }
 .chip-type { background: var(--surface); }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }

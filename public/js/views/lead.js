@@ -10,7 +10,7 @@ import { buildLogForm } from '../logform.js';
 
 const FACTS = [
   ['type', 'Type'], ['value', 'Value'], ['size', 'Size'], ['stage', 'Stage'], ['opening', 'Opening'],
-  ['gc', 'General contractor'], ['architect', 'Architect'], ['bondRequired', 'Bond required'], ['whyFits', 'Why it fits'],
+  ['gc', 'General contractor'], ['architect', 'Architect'], ['bondRequired', 'Bond required'], ['awardDate', 'Award date'], ['whyFits', 'Why it fits'],
   ['nativeNote', 'Native preference note'], ['source', 'Source'], ['notes', 'Notes'],
   ['firstSeen', 'First seen'], ['lastChecked', 'Last checked'],
 ];
@@ -20,7 +20,7 @@ const DETAIL_FIELDS = [
   ['project', 'Project', 'text'], ['owner', 'Customer', 'text'], ['status', 'Status', 'status'], ['fit', 'Fit', 'fit'],
   ['location', 'City', 'text'], ['state', 'State', 'text'], ['type', 'Type', 'text'], ['value', 'Value', 'text'],
   ['size', 'Size', 'text'], ['opening', 'Opening', 'text'], ['gc', 'General contractor', 'text'],
-  ['architect', 'Architect', 'text'], ['bondRequired', 'Bond required', 'bond'], ['stage', 'Stage', 'long'], ['whyFits', 'Why it fits', 'long'],
+  ['architect', 'Architect', 'text'], ['bondRequired', 'Bond required', 'bond'], ['awardDate', 'Award date', 'date'], ['stage', 'Stage', 'long'], ['whyFits', 'Why it fits', 'long'],
   ['nativeNote', 'Native preference note', 'long'], ['source', 'Source link', 'url'],
   ['nextStep', 'Next step', 'long'], ['nextOwner', 'Owner of next step', 'owner'], ['nextDate', 'Next step date', 'date'],
   ['notes', 'Notes', 'long'], ['firstSeen', 'First seen', 'date'], ['lastChecked', 'Last checked', 'text'],
@@ -213,6 +213,7 @@ class LeadPage {
       if (bv && !['Yes', 'No', 'Unknown'].includes(bv)) bopts.push(bv);
       bondSel = select('bondRequired', bopts, bv);
     }
+    const award = canEditBond() ? dateField('Award date', 'awardDate', l.awardDate || '', { picks: false, allowClear: true }) : null;
     const submit = h('button', { type: 'submit', class: 'btn btn-primary' }, 'Save');
     const form = h('form', { class: 'stack', noValidate: true },
       h('h2', { id: 'next-h', class: 'section-title' }, 'Change next step'),
@@ -221,16 +222,18 @@ class LeadPage {
       field('Status', statusSel),
       ownerSel ? field('Owner of next step', ownerSel) : null,
       bondSel ? field('Bond required', bondSel, { hint: 'Does the bid or contract call for a bid, performance or payment bond?' }) : null,
+      award ? award.wrap : null,
       errorBox,
       h('div', { class: 'form-actions' }, submit,
         button('Cancel', { variant: 'ghost', onClick: () => { clearDraft(key); this.edit.next = false; this.renderNext(); } })));
-    if (bindDraft(form, key)) { form.insertBefore(h('p', { class: 'note-restored' }, 'Restored what you typed earlier.'), form.children[1]); dateWrap.refresh(); }
+    if (bindDraft(form, key)) { form.insertBefore(h('p', { class: 'note-restored' }, 'Restored what you typed earlier.'), form.children[1]); dateWrap.refresh(); if (award) award.wrap.refresh(); }
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const v = readForm(form);
       if (v.nextDate && !isISODate(v.nextDate)) { showFormError(errorBox, 'The next step date needs to be a real date.'); dateInput.focus(); return; }
-      const keys = ['nextStep', 'nextDate', 'status'].concat(ownerSel ? ['nextOwner'] : [], bondSel ? ['bondRequired'] : []);
+      if (award && v.awardDate && !isISODate(v.awardDate)) { showFormError(errorBox, 'The award date needs to be a real date.'); award.input.focus(); return; }
+      const keys = ['nextStep', 'nextDate', 'status'].concat(ownerSel ? ['nextOwner'] : [], bondSel ? ['bondRequired'] : [], award ? ['awardDate'] : []);
       const body = changed(l, v, keys);
       if (!Object.keys(body).length) { clearDraft(key); this.edit.next = false; this.renderNext(); toast('No changes to save.'); return; }
       const r = await withSaving(form, submit, errorBox, () => patch(`/api/lead?id=${encodeURIComponent(this.id)}`, body));
@@ -441,7 +444,7 @@ class LeadPage {
         let val;
         if (!raw) val = h('span', { class: 'muted' }, '–');
         else if (k === 'source') val = externalLink(raw);
-        else if ((k === 'firstSeen' || k === 'lastChecked') && isISODate(raw)) val = fmtDate(raw, t);
+        else if ((k === 'firstSeen' || k === 'lastChecked' || k === 'awardDate') && isISODate(raw)) val = fmtDate(raw, t);
         else val = raw;
         const long = ['stage', 'whyFits', 'nativeNote', 'notes', 'source'].includes(k);
         return h('div', { class: `fact${long ? ' fact-long' : ''}` }, h('dt', null, label), h('dd', null, val));
@@ -461,7 +464,7 @@ class LeadPage {
       h('div', { class: 'form-grid' }, DETAIL_FIELDS.map(([k, label, kind]) => {
         const v = l[k] == null ? '' : String(l[k]);
         if (kind === 'date') {
-          const { wrap } = dateField(label, k, v, k === 'firstSeen' ? { picks: false, relative: false } : { allowClear: true });
+          const { wrap } = dateField(label, k, v, k === 'firstSeen' ? { picks: false, relative: false } : k === 'awardDate' ? { picks: false, allowClear: true } : { allowClear: true });
           dateWraps.push(wrap);
           return wrap;
         }

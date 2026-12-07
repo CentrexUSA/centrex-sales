@@ -211,6 +211,9 @@ export function leadCard(lead, actions = {}, opts = {}) {
       h('span', { class: 'label' }, 'Next step'),
       nextStep ? h('p', { class: 'next-text' }, nextStep) : h('p', { class: 'next-text muted' }, 'No next step set'),
       dueLine(lead.nextDate)),
+    String(lead.awardDate || '').trim() ? h('p', { class: 'card-award' },
+      h('span', { class: 'label' }, 'Award date'), ' ',
+      isISODate(String(lead.awardDate).trim()) ? fmtDate(String(lead.awardDate).trim(), today()) : String(lead.awardDate)) : null,
     h('div', { class: 'card-actions' },
       actions.onLog ? h('button', {
         type: 'button',
