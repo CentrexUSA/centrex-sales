@@ -421,7 +421,8 @@ dialog.sheet::backdrop { background: rgba(0, 0, 0, 0.72); }
 
 .table-wrap { display: none; }
 @media (min-width: 900px) {
-  .table-wrap { display: block; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: auto; }
+  /* position: relative keeps screen-reader-only labels inside the scrolling box, so a wide table never widens the page */
+  .table-wrap { display: block; position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: auto; }
   .pipeline-cards { display: none; }
 }
 .lead-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
