@@ -70,7 +70,7 @@ async function shot(page, name, full = true) {
     await page.waitForSelector('.summary');
     await shot(page, `${tag}-pipeline-manager`);
     // XSS probe: project name with markup must render as text
-    check(`${tag} no injected img`, (await page.$$('img')).length === 0);
+    check(`${tag} no injected img`, (await page.$$('img:not(.brand-logo)')).length === 0);
 
     await page.goto(`${BASE}/#/lead/L-0001?log=1`);
     await page.waitForSelector('.log-form');

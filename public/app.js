@@ -54,7 +54,9 @@ function renderShell(current) {
   document.body.classList.add('signed-in');
   const u = state.user;
   replace(header,
-    h('a', { href: '#/today', class: 'brand' }, h('span', { class: 'brand-name' }, 'Centrex'), h('span', { class: 'brand-app' }, 'Sales')),
+    h('a', { href: '#/today', class: 'brand', 'aria-label': 'Centrex Sales, go to Today' },
+      h('img', { class: 'brand-logo', src: '/centrex-logo.png', alt: '', width: '480', height: '276' }),
+      h('span', { class: 'brand-text' }, h('span', { class: 'brand-co' }, 'Centrex '), 'Sales')),
     h('div', { class: 'who' },
       h('span', { class: 'who-name' }, String(u.name || '')),
       h('span', { class: 'who-role' }, String(u.role || '')),

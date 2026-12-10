@@ -49,6 +49,7 @@ export function renderSignIn(main, ctx) {
 
   replace(main, h('div', { class: 'signin' },
     h('div', { class: 'signin-card' },
+      h('img', { class: 'signin-logo', src: '/centrex-logo.png', alt: 'Centrex', width: '480', height: '276' }),
       h('p', { class: 'brand-mark' }, 'Centrex Flooring'),
       h('h1', { id: 'page-h1', tabindex: '-1' }, 'Sign in to Centrex Sales'),
       h('p', { class: 'muted' }, 'Your leads, next steps and contacts.'),
